@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Humedal VR – Guardianes del Agua</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+body {
+margin: 0;
+overflow: hidden;
+font-family: system-ui, sans-serif;
+color: white;
+}
+/* Pantalla de inicio */
+#start-screen {
+position: fixed;
+inset: 0;
+background: radial-gradient(circle at top, #1e293b 0, #020617 60%);
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 30;
+}
+#start-panel {
+background: rgba(15, 23, 42, 0.9);
+padding: 24px 28px;
+border-radius: 16px;
+max-width: 420px;
+text-align: center;
+box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+border: 1px solid rgba(148, 163, 184, 0.4);
+}
+#start-panel h2 {
+margin-top: 0;
+font-size: 22px;
+}
+#start-panel p {
+font-size: 14px;
+line-height: 1.4;
+margin: 8px 0;
+}
+#start-btn {
+margin-top: 14px;
+padding: 10px 18px;
+border-radius: 999px;
+border: none;
+background: linear-gradient(90deg, #22c55e, #3b82f6);
+color: white;
+font-weight: 600;
+cursor: pointer;
+}
+#start-btn:hover {
+filter: brightness(1.1);
+}
+#player-name-input {
+width: 100%;
+padding: 8px 10px;
+margin-top: 10px;
+border-radius: 999px;
+border: 1px solid rgba(148, 163, 184, 0.8);
+background: rgba(15, 23, 42, 0.8);
+color: #e5e7eb;
+outline: none;
+font-size: 14px;
+}
+#player-name-input::placeholder {
+color: #9ca3af;
+}
+/* HUD */
+#ui {
+position: absolute;
+top: 10px;
+left: 10px;
+z-index: 10;
+background: rgba(0, 0, 0, 0.45);
+padding: 10px 14px;
+border-radius: 8px;
+max-width: 420px;
+font-size: 14px;
+}
+#ui h1 {
+font-size: 16px;
+margin: 0 0 6px 0;
+}
+#ui p {
+margin: 4px 0;
+}
+/* Barra de salud del humedal */
+#health-bar {
+width: 200px;
+height: 10px;
+background: rgba(255, 255, 255, 0.2);
+border-radius: 999px;
+overflow: hidden;
+margin-top: 4px;
+}
+#health-fill {
+width: 0%;
+height: 100%;
+background: #22c55e;
+transition: width 0.3s ease;
+}
+#health-label {
+margin: 4px 0 0;
+font-weight: bold;
+}
+/* Stamina (decorativa ahora) */
+#stamina-bar {
+width: 200px;
+height: 8px;
+background: rgba(148, 163, 184, 0.3);
+border-radius: 999px;
+overflow: hidden;
+margin-top: 4px;
+}
+#stamina-fill {
+width: 100%;
+height: 100%;
+background: #38bdf8;
+transition: width 0.2s ease;
+}
+#message {
+margin-top: 4px;
+font-style: italic;
+}
+#level,
+#season,
+#weather,
+#timer {
+margin-top: 4px;
+font-weight: 600;
+}
+/* Flecha de guía HUD */
+#arrow-container {
+position: absolute;
+top: 10px;
+right: 10px;
+width: 80px;
+height: 80px;
+z-index: 10;
+display: flex;
+align-items: center;
+justify-content: center;
+opacity: 0;
+transition: opacity 0.2s ease;
+}
+#arrow {
+position: relative;
+width: 0;
+height: 0;
+transform-origin: 50% 50%;
+}
+/* Cuerpo de la flecha (línea) */
+#arrow::before {
+content: "";
+position: absolute;
+top: -20px;
+left: 50%;
+width: 6px;
+height: 35px;
+background: #facc15;
+transform: translateX(-50%);
+border-radius: 999px;
+}
+/* Punta de la flecha */
+#arrow::after {
+content: "";
+position: absolute;
+bottom: -6px;
+left: 50%;
+border-left: 12px solid transparent;
+border-right: 12px solid transparent;
+border-top: 14px solid #facc15;
+transform: translateX(-50%);
+}
+/* Mira central */
+#reticle {
+position: absolute;
+left: 50%;
+top: 50%;
+width: 14px;
+height: 14px;
+margin-left: -7px;
+margin-top: -7px;
+border-radius: 50%;
+border: 2px solid rgba(250, 204, 21, 0.9);
+background: rgba(0, 0, 0, 0.3);
+z-index: 9;
+pointer-events: none;
+}
+#reticle::after {
+content: "";
+position: absolute;
+left: 50%;
+top: 50%;
+width: 2px;
+height: 2px;
+background: #facc15;
+transform: translate(-50%, -50%);
+border-radius: 50%;
+}
+/* Texto de clasificación de basura */
+#classification {
+margin-top: 4px;
+font-size: 13px;
+white-space: pre-line;
+}
+#bin-info {
+margin-top: 4px;
+font-size: 12px;
+color: #e5e7eb;
+}
+#combo {
+font-size: 13px;
+font-weight: 600;
+color: #facc15;
+}
+#cooldowns {
+font-size: 12px;
+color: #e5e7eb;
+}
+#fact {
+font-size: 12px;
+color: #bfdbfe;
+margin-top: 6px;
+}
+#powers {
+margin-top: 6px;
+font-size: 12px;
+opacity: 0.95;
+}
+</style>
+</head>
+<body>
+<!-- Pantalla de inicio -->
+<div id="start-screen">
+<div id="start-panel">
+<h2>Humedal VR – Guardianes del Agua</h2>
+<p>
+Nivel 1: recoge y clasifica residuos en el humedal.<br/>
+Nivel 2: apaga un incendio en otro humedal.<br/>
+Nivel 3: restaura el humedal plantando frailejones.
+</p>
+<p>
+El recorrido se inspira en humedales de Bogotá y la importancia
+de los sitios RAMSAR para la ciudad y su biodiversidad.
+</p>
+<input id="player-name-input" type="text" placeholder="Escribe tu nombre (Guardián)">
+<button id="start-btn">Comenzar misión</button>
+</div>
+</div>
+<!-- HUD -->
+<div id="ui">
+<h1>Humedal VR</h1>
+<p id="guardian">Guardián: Anónimo</p>
+<p id="level">Nivel 1: Humedal en peligro</p>
+<p>Residuos llevados al contenedor correcto: <span id="score">0</span></p>
+<p id="timer">Tiempo restante: 05:00</p>
+<p>Salud del humedal:</p>
+<div id="health-bar">
+<div id="health-fill"></div>
+</div>
+<p id="health-label">0%</p>
+<p>Stamina (decorativa):</p>
+<div id="stamina-bar">
+<div id="stamina-fill"></div>
+</div>
+<p id="classification">
+Residuo actual: ninguno.
+Haz click izquierdo donde quieras moverte.
+Acércate a un residuo para recogerlo automáticamente.
+</p>
+<p id="bin-info">Contenedores: apunta con la mira a uno para ver qué residuos
+recibe.</p>
+<p id="season">Estación: Primavera</p>
+<p id="weather">Clima: Despejado</p>
+<p id="objective">Objetivo: Recoge y deposita todos los residuos en su contenedor.</p>
+<p id="fires-info" style="display:none;">
+Incendios apagados: <span id="fires-count">0</span>/<span id="fires-total">0</span>
+</p>
+<p id="restore-info" style="display:none;">
+Frailejones plantados: <span id="restore-count">0</span>/<span
+id="restore-total">0</span>
+</p>
+<p id="message">El humedal está muy contaminado, casi no hay aves ni mariposas.</p>
+<p id="combo">Combo: x0</p>
+<p id="cooldowns">Imán: recoge orbes azules<br/>Agua: recoge orbes celestes</p>
+<p id="fact">
+Dato del humedal: se reproducirá audio con información de forma periódica.
+</p>
+<p id="powers">
+<b>Cómo jugar:</b><br/>
+• La mira amarilla al centro indica a dónde apuntas.<br/>
+• Haz <b>click izquierdo</b> para moverte hacia donde apunta la mira.<br/>
+• Al acercarte a residuos, se recogen automáticamente.<br/>
+• Al acercarte al contenedor correcto, los residuos se depositan solos.<br/>
+• Apunta a un contenedor para ver qué residuos recibe.
+</p>
+</div>
+<!-- Flecha guía HUD -->
+<div id="arrow-container">
+<div id="arrow"></div>
+</div>
+<!-- Mira central -->
+<div id="reticle"></div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import { VRButton } from
+'https://unpkg.com/three@0.160.0/examples/jsm/webxr/VRButton.js';
+// --- UI ---
+const startScreen = document.getElementById('start-screen');
+const startBtn = document.getElementById('start-btn');
+const playerNameInput = document.getElementById('player-name-input');
+const scoreSpan = document.getElementById('score');
+const healthFill = document.getElementById('health-fill');
+const healthLabel = document.getElementById('health-label');
+const messageP = document.getElementById('message');
+const levelP = document.getElementById('level');
+const seasonP = document.getElementById('season');
+const weatherP = document.getElementById('weather');
+const timerP = document.getElementById('timer');
+const objectiveP = document.getElementById('objective');
+const firesInfoP = document.getElementById('fires-info');
+const firesCountSpan = document.getElementById('fires-count');
+const firesTotalSpan = document.getElementById('fires-total');
+const restoreInfoP = document.getElementById('restore-info');
+const restoreCountSpan= document.getElementById('restore-count');
+const restoreTotalSpan= document.getElementById('restore-total');
+const arrowEl = document.getElementById('arrow');
+const arrowContainer = document.getElementById('arrow-container');
+const classificationP = document.getElementById('classification');
+const staminaFill = document.getElementById('stamina-fill');
+const guardianP = document.getElementById('guardian');
+const comboP = document.getElementById('combo');
+const cooldownsP = document.getElementById('cooldowns');
+const factP = document.getElementById('fact');
+const binInfoP = document.getElementById('bin-info');
+let gameStarted = false;
+let currentLevel = 1; // 1: residuos, 2: incendio, 3: restauración
+let playerName = 'Guardián del Humedal';
+// --- Escena básica ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x77b5ff);
+scene.fog = new THREE.FogExp2(0x7ea9d6, 0.001);
+const camera = new THREE.PerspectiveCamera(
+75,
+window.innerWidth / window.innerHeight,
+0.1,
+1000
+);
+const player = new THREE.Group();
+scene.add(player);
+camera.position.set(0, 1.6, 0);
+player.add(camera);
+player.position.set(0, 0, 20);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+document.body.appendChild(VRButton.createButton(renderer));
+// Raycaster para mira y click
+const raycaster = new THREE.Raycaster();
+const centerPointer = new THREE.Vector2(0, 0); // centro de la pantalla
+// Destino de movimiento por click
+let moveTarget = null;
+const moveSpeedClick = 5;
+const maxRadius = 60;
+// --- Efecto visual del imán (anillo alrededor del jugador) ---
+const magnetRingGeo = new THREE.RingGeometry(1.5, 1.7, 32);
+const magnetRingMat = new THREE.MeshBasicMaterial({
+color: 0x38bdf8,
+transparent: true,
+opacity: 0.6,
+side: THREE.DoubleSide
+});
+const magnetRing = new THREE.Mesh(magnetRingGeo, magnetRingMat);
+magnetRing.rotation.x = -Math.PI / 2;
+magnetRing.position.y = 0.05;
+magnetRing.visible = false;
+player.add(magnetRing);
+// --- Luces ---
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x225522, 0.8);
+scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(10, 20, 10);
+scene.add(dirLight);
+// --- Terreno global ---
+const groundGeo = new THREE.PlaneGeometry(120, 120);
+const groundMat = new THREE.MeshPhongMaterial({ color: 0x4a7c41 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+// --- Humedal 1 (centro, forma irregular grande) ---
+const waterShape1 = new THREE.Shape();
+waterShape1.moveTo(-16, -5);
+waterShape1.quadraticCurveTo(-22, 1, -14, 6);
+waterShape1.quadraticCurveTo(-6, 12, 1, 8);
+waterShape1.quadraticCurveTo(8, 11, 14, 5);
+waterShape1.quadraticCurveTo(20, 1, 16, -6);
+waterShape1.quadraticCurveTo(8, -12, 1, -10);
+waterShape1.quadraticCurveTo(-8, -11, -16, -5);
+const waterGeo1 = new THREE.ShapeGeometry(waterShape1);
+const waterMat1 = new THREE.MeshPhongMaterial({
+color: 0x153e75,
+transparent: true,
+opacity: 0.8,
+shininess: 80
+});
+const water1 = new THREE.Mesh(waterGeo1, waterMat1);
+water1.rotation.x = -Math.PI / 2;
+water1.position.set(0, 0.01, 0);
+water1.scale.set(1.3, 1, 1.3);
+scene.add(water1);
+// --- Humedal 2 (nivel 2, a la derecha, distinto) ---
+const waterShape2 = new THREE.Shape();
+waterShape2.moveTo(-10, -4);
+waterShape2.quadraticCurveTo(-8, 2, -3, 6);
+waterShape2.quadraticCurveTo(4, 9, 10, 4);
+waterShape2.quadraticCurveTo(14, -1, 8, -7);
+waterShape2.quadraticCurveTo(2, -10, -6, -7);
+waterShape2.quadraticCurveTo(-11, -5, -10, -4);
+const waterGeo2 = new THREE.ShapeGeometry(waterShape2);
+const waterMat2 = new THREE.MeshPhongMaterial({
+color: 0x1e3a8a,
+transparent: true,
+opacity: 0.8,
+shininess: 80
+});
+const water2 = new THREE.Mesh(waterGeo2, waterMat2);
+water2.rotation.x = -Math.PI / 2;
+water2.position.set(45, 0.01, 0);
+water2.scale.set(1.1, 1, 1.1);
+scene.add(water2);
+function isNearWater1(x, z) {
+const dx = x / 25;
+const dz = z / 18;
+return (dx * dx + dz * dz) < 1.2;
+}
+// --- Vegetación: juncos humedal 1 ---
+function createReed(x, z) {
+const group = new THREE.Group();
+const stemGeo = new THREE.CylinderGeometry(0.04, 0.05, 1.2, 6);
+const stemMat = new THREE.MeshPhongMaterial({ color: 0x14532d });
+const stem = new THREE.Mesh(stemGeo, stemMat);
+stem.position.y = 0.6;
+group.add(stem);
+const tipGeo = new THREE.SphereGeometry(0.08, 8, 8);
+const tipMat = new THREE.MeshPhongMaterial({ color: 0x166534 });
+const tip = new THREE.Mesh(tipGeo, tipMat);
+tip.position.y = 1.25;
+group.add(tip);
+group.position.set(x, 0, z);
+scene.add(group);
+}
+for (let i = 0; i < 90; i++) {
+let x, z, tries = 0;
+do {
+x = -25 + Math.random() * 50;
+z = -20 + Math.random() * 40;
+tries++;
+} while (!isNearWater1(x, z) && tries < 30);
+createReed(x, z);
+}
+// Juncos humedal 2
+function createReed2(x, z) {
+const stemGeo = new THREE.CylinderGeometry(0.04, 0.05, 1.4, 6);
+const stemMat = new THREE.MeshPhongMaterial({ color: 0x166534 });
+const stem = new THREE.Mesh(stemGeo, stemMat);
+stem.position.set(x, 0.7, z);
+scene.add(stem);
+}
+for (let i = 0; i < 50; i++) {
+const angle = Math.random() * Math.PI * 2;
+const radius = 10 + Math.random() * 4;
+const x = 45 + Math.cos(angle) * radius;
+const z = Math.sin(angle) * radius;
+createReed2(x, z);
+}
+// --- Árboles ---
+const treeCrowns = [];
+function createTree(x, z, bigger = false) {
+const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, bigger ? 3 : 2.3, 8);
+const trunkMat = new THREE.MeshPhongMaterial({ color: 0x5b3112 });
+const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+trunk.position.set(x, bigger ? 1.5 : 1.15, z);
+scene.add(trunk);
+const crownGeo = new THREE.SphereGeometry(bigger ? 2 : 1.6, 16, 16);
+const crownMat = new THREE.MeshPhongMaterial({ color: 0x166534 });
+const crown = new THREE.Mesh(crownGeo, crownMat);
+crown.position.set(x, bigger ? 3.2 : 3, z);
+scene.add(crown);
+treeCrowns.push(crown);
+}
+for (let i = 0; i < 14; i++) {
+const x = -40 + Math.random() * 80;
+const z = -40 + Math.random() * 80;
+if (!isNearWater1(x, z)) {
+createTree(x, z, false);
+}
+}
+for (let i = 0; i < 12; i++) {
+const angle = Math.random() * Math.PI * 2;
+const radius = 15 + Math.random() * 10;
+const x = 45 + Math.cos(angle) * radius;
+const z = Math.sin(angle) * radius;
+createTree(x, z, true);
+}
+// --- Frailejones existentes ---
+const frailejones = [];
+function createFrailejon(x, z) {
+const plant = new THREE.Group();
+const stemGeo = new THREE.CylinderGeometry(0.15, 0.2, 1.6, 10);
+const stemMat = new THREE.MeshPhongMaterial({ color: 0x4b5563 });
+const stem = new THREE.Mesh(stemGeo, stemMat);
+stem.position.y = 0.8;
+plant.add(stem);
+const crownGeo = new THREE.SphereGeometry(0.6, 16, 16);
+const crownMat = new THREE.MeshPhongMaterial({ color: 0xd1d5db });
+const crown = new THREE.Mesh(crownGeo, crownMat);
+crown.position.y = 1.8;
+plant.add(crown);
+const leafGeo = new THREE.CylinderGeometry(0.03, 0.15, 0.6, 6);
+const leafMat = new THREE.MeshPhongMaterial({ color: 0xcbd5f5 });
+for (let i = 0; i < 6; i++) {
+const leaf = new THREE.Mesh(leafGeo, leafMat);
+const a = (i / 6) * Math.PI * 2;
+leaf.position.set(Math.cos(a) * 0.4, 1.7, Math.sin(a) * 0.4);
+leaf.rotation.z = Math.PI / 2;
+leaf.rotation.y = a;
+plant.add(leaf);
+}
+plant.position.set(x, 0, z);
+scene.add(plant);
+frailejones.push(plant);
+}
+const frailePositions = [
+[-20, 12], [-18, 18], [-14, 16],
+[18, 14], [22, 10], [16, 20],
+[0, 24], [-5, 22], [6, 21]
+];
+frailePositions.forEach(([x, z]) => createFrailejon(x, z));
+// --- Sol, luna, nubes ---
+const skyGroup = new THREE.Group();
+scene.add(skyGroup);
+const sunGeo = new THREE.SphereGeometry(1.8, 16, 16);
+const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff59e });
+const sun = new THREE.Mesh(sunGeo, sunMat);
+skyGroup.add(sun);
+const moonGeo = new THREE.SphereGeometry(1.4, 16, 16);
+const moonMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+const moon = new THREE.Mesh(moonGeo, moonMat);
+skyGroup.add(moon);
+const clouds = [];
+function createCloud(x, y, z) {
+const geo = new THREE.SphereGeometry(2, 8, 8);
+const mat = new THREE.MeshLambertMaterial({
+color: 0xffffff,
+transparent: true,
+opacity: 0.8
+});
+const cloud = new THREE.Mesh(geo, mat);
+cloud.position.set(x, y, z);
+cloud.scale.set(2.5, 1.2, 1.5);
+skyGroup.add(cloud);
+clouds.push(cloud);
+}
+for (let i = 0; i < 10; i++) {
+const x = -60 + Math.random() * 120;
+const y = 20 + Math.random() * 8;
+const z = -60 + Math.random() * 120;
+createCloud(x, y, z);
+}
+const dayColor = new THREE.Color(0x87ceeb);
+const nightColor = new THREE.Color(0x020617);
+let timeOfDay = 0;
+const dayDuration = 180;
+function updateDayNight(dt) {
+timeOfDay = (timeOfDay + dt / dayDuration) % 1;
+const angle = timeOfDay * Math.PI * 2;
+const radius = 60;
+sun.position.set(
+Math.cos(angle) * radius,
+Math.sin(angle) * radius + 15,
+Math.sin(angle) * radius
+);
+moon.position.set(
+Math.cos(angle + Math.PI) * radius,
+Math.sin(angle + Math.PI) * radius + 15,
+Math.sin(angle + Math.PI) * radius
+);
+dirLight.position.copy(sun.position).normalize().multiplyScalar(40);
+const daylight = Math.max(0, Math.sin(angle));
+const tNight = 1 - daylight;
+const bgColor = dayColor.clone().lerp(nightColor, tNight);
+scene.background = bgColor;
+scene.fog.color.copy(bgColor);
+dirLight.intensity = 0.2 + 0.8 * daylight;
+hemiLight.intensity = 0.4 + 0.6 * daylight;
+sun.visible = daylight > 0.1;
+moon.visible = tNight > 0.4;
+for (const c of clouds) {
+c.position.x += dt * 0.7;
+if (c.position.x > 65) c.position.x = -65;
+}
+}
+// --- Tinguas (aves con ojos) ---
+const birds = [];
+function createTingua(x, z) {
+const bird = new THREE.Group();
+const bodyGeo = new THREE.SphereGeometry(0.25, 16, 16);
+const bodyMat = new THREE.MeshPhongMaterial({ color: 0x111827 });
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.25;
+bird.add(body);
+const headGeo = new THREE.SphereGeometry(0.15, 16, 16);
+const headMat = new THREE.MeshPhongMaterial({ color: 0x1e293b });
+const head = new THREE.Mesh(headGeo, headMat);
+head.position.set(0, 0.5, 0.15);
+bird.add(head);
+const eyeGeo = new THREE.SphereGeometry(0.03, 8, 8);
+const whiteMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+const pupilMat = new THREE.MeshPhongMaterial({ color: 0x000000 });
+const eyeL = new THREE.Mesh(eyeGeo, whiteMat);
+const eyeR = new THREE.Mesh(eyeGeo, whiteMat);
+eyeL.position.set(-0.05, 0.54, 0.22);
+eyeR.position.set( 0.05, 0.54, 0.22);
+bird.add(eyeL, eyeR);
+const pupilGeo = new THREE.SphereGeometry(0.015, 8, 8);
+const pupilL = new THREE.Mesh(pupilGeo, pupilMat);
+const pupilR = new THREE.Mesh(pupilGeo, pupilMat);
+pupilL.position.set(-0.05, 0.54, 0.24);
+pupilR.position.set( 0.05, 0.54, 0.24);
+bird.add(pupilL, pupilR);
+const beakGeo = new THREE.ConeGeometry(0.05, 0.2, 8);
+const beakMat = new THREE.MeshPhongMaterial({ color: 0xfbbf24 });
+const beak = new THREE.Mesh(beakGeo, beakMat);
+beak.position.set(0, 0.45, 0.35);
+beak.rotation.x = Math.PI / 2;
+bird.add(beak);
+const legGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.25, 6);
+const legMat = new THREE.MeshPhongMaterial({ color: 0xf97316 });
+const leg1 = new THREE.Mesh(legGeo, legMat);
+leg1.position.set(-0.05, 0.125, 0);
+const leg2 = leg1.clone();
+leg2.position.x = 0.05;
+bird.add(leg1, leg2);
+bird.position.set(x, 0, z);
+scene.add(bird);
+birds.push({
+group: bird,
+baseX: x,
+baseZ: z,
+offset: Math.random() * Math.PI * 2
+});
+}
+const birdPositions = [
+[-10, 3],
+[4, -2],
+[11, 4],
+[-6, -6],
+[1, 7],
+[-3, 10]
+];
+birdPositions.forEach(([x, z]) => createTingua(x, z));
+birds.forEach(b => { b.group.visible = false; });
+function updateBirds(time) {
+birds.forEach((b, i) => {
+const minHealth = 20 + i * 15;
+b.group.visible = (health >= minHealth);
+if (!b.group.visible) return;
+const walkRadius = 0.8;
+const t = time + b.offset;
+b.group.position.x = b.baseX + Math.sin(t) * walkRadius;
+b.group.position.z = b.baseZ + Math.cos(t) * walkRadius;
+const dir = Math.atan2(Math.cos(t), Math.sin(t));
+b.group.rotation.y = dir;
+});
+}
+// --- Ranitas con ojos ---
+const frogs = [];
+function createFrog(x, z) {
+const frog = new THREE.Group();
+const bodyGeo = new THREE.SphereGeometry(0.15, 12, 12);
+const bodyMat = new THREE.MeshPhongMaterial({ color: 0x16a34a });
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.15;
+frog.add(body);
+const headGeo = new THREE.SphereGeometry(0.1, 12, 12);
+const head = new THREE.Mesh(headGeo, bodyMat);
+head.position.set(0, 0.25, 0.1);
+frog.add(head);
+const eyeGeo = new THREE.SphereGeometry(0.03, 8, 8);
+const whiteMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+const pupilMat = new THREE.MeshPhongMaterial({ color: 0x000000 });
+const eyeL = new THREE.Mesh(eyeGeo, whiteMat);
+const eyeR = new THREE.Mesh(eyeGeo, whiteMat);
+eyeL.position.set(-0.04, 0.3, 0.12);
+eyeR.position.set( 0.04, 0.3, 0.12);
+frog.add(eyeL, eyeR);
+const pupilGeo = new THREE.SphereGeometry(0.015, 8, 8);
+const pupilL = new THREE.Mesh(pupilGeo, pupilMat);
+const pupilR = new THREE.Mesh(pupilGeo, pupilMat);
+pupilL.position.set(-0.04, 0.3, 0.14);
+pupilR.position.set( 0.04, 0.3, 0.14);
+frog.add(pupilL, pupilR);
+frog.position.set(x, 0, z);
+scene.add(frog);
+frogs.push({ group: frog, offset: Math.random() * Math.PI * 2 });
+}
+const frogPositions = [
+[-5, 2],
+[3, 1],
+[2, -3],
+[-4, -2]
+];
+frogPositions.forEach(([x, z]) => createFrog(x, z));
+function updateFrogs(time) {
+frogs.forEach(f => {
+f.group.position.y = 0.05 + Math.abs(Math.sin(time * 2 + f.offset)) * 0.1;
+});
+}
+// --- Mariposas ---
+const butterflies = [];
+function createButterfly(x, z) {
+const group = new THREE.Group();
+const bodyGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.25, 6);
+const bodyMat = new THREE.MeshPhongMaterial({ color: 0x1f2937 });
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.rotation.z = Math.PI / 2;
+group.add(body);
+const wingGeo = new THREE.PlaneGeometry(0.4, 0.3);
+const wingMat = new THREE.MeshBasicMaterial({
+color: 0xf97316,
+side: THREE.DoubleSide
+});
+const wingL = new THREE.Mesh(wingGeo, wingMat);
+const wingR = new THREE.Mesh(wingGeo, wingMat);
+wingL.position.set(0, 0.15, 0.15);
+wingR.position.set(0, -0.15, 0.15);
+group.add(wingL, wingR);
+group.position.set(x, 1.2, z);
+scene.add(group);
+butterflies.push({
+group,
+wingL,
+wingR,
+baseX: x,
+baseZ: z,
+offset: Math.random() * Math.PI * 2,
+threshold: 40 + Math.random() * 40
+});
+}
+for (let i = 0; i < 12; i++) {
+const angle = Math.random() * Math.PI * 2;
+const radius = 14 + Math.random() * 6;
+const x = Math.cos(angle) * radius;
+const z = Math.sin(angle) * radius;
+createButterfly(x, z);
+}
+function updateButterflies(time) {
+butterflies.forEach(b => {
+b.group.visible = health >= b.threshold;
+if (!b.group.visible) return;
+const r = 0.8;
+b.group.position.x = b.baseX + Math.cos(time * 0.8 + b.offset) * r;
+b.group.position.z = b.baseZ + Math.sin(time * 0.8 + b.offset) * r;
+b.group.position.y = 1.2 + Math.sin(time * 2 + b.offset) * 0.2;
+const flap = Math.sin(time * 15 + b.offset) * 0.6;
+b.wingL.rotation.z = flap;
+b.wingR.rotation.z = -flap;
+});
+}
+// --- Rótulos educativos ---
+const labels = [];
+function createLabel(text, x, z) {
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d');
+const width = 512, height = 256;
+canvas.width = width;
+canvas.height = height;
+ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+ctx.fillRect(0, 0, width, height);
+ctx.fillStyle = '#ffffff';
+ctx.font = '24px sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+const lines = text.split('\n');
+lines.forEach((line, i) => {
+ctx.fillText(line, width / 2, height / 2 + (i - (lines.length - 1) / 2) * 30);
+});
+const texture = new THREE.CanvasTexture(canvas);
+const mat = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+const geo = new THREE.PlaneGeometry(5, 2.5);
+const mesh = new THREE.Mesh(geo, mat);
+mesh.position.set(x, 2, z);
+scene.add(mesh);
+labels.push(mesh);
+}
+createLabel('En Bogotá existen humedales\nclave para la biodiversidad urbana.', -14, 9);
+createLabel('Los humedales ayudan a regular\ninundaciones y a filtrar el agua.', 12, -7);
+createLabel('Basuras, vertimientos y rellenos\nafectan gravemente estos ecosistemas.',
+0, -15);
+createLabel('Cuidar los humedales protege también\naves, ranas, mariposas y
+frailejones.', 8, 11);
+function updateLabelsLookAt() {
+labels.forEach(label => label.lookAt(camera.position));
+}
+// --- Contenedores de reciclaje (con símbolos) ---
+const TRASH_TYPES = ['Plástico', 'Orgánica', 'Vidrio', 'Metal'];
+const TRASH_COLORS = {
+'Plástico': 0x3b82f6,
+'Orgánica': 0x22c55e,
+'Vidrio': 0x38bdf8,
+'Metal': 0xf97316
+};
+const TRASH_INFO = {
+'Plástico': {
+bin: 'Contenedor azul de Plástico',
+desc: 'Incluye botellas, bolsas y empaques. Tardan muchos años en degradarse.'
+},
+'Orgánica': {
+bin: 'Contenedor verde de Orgánica',
+desc: 'Incluye restos de comida y hojas. Se pueden aprovechar en compostaje.'
+},
+'Vidrio': {
+bin: 'Contenedor celeste de Vidrio',
+desc: 'Incluye botellas y frascos. Se recicla muchas veces sin perder calidad.'
+},
+'Metal': {
+bin: 'Contenedor naranja de Metal',
+desc: 'Incluye latas y chatarra. Su reciclaje ahorra mucha energía.'
+}
+};
+const BIN_INFO = {
+'Plástico': 'Recibe botellas, bolsas y empaques plásticos. Manténlos limpios si es
+posible.',
+'Orgánica': 'Recibe restos de frutas, verduras, comida y hojas. Ideal para compost.',
+'Vidrio': 'Recibe botellas y frascos de vidrio. Evita mezclar cerámica o vidrio roto
+peligroso.',
+'Metal': 'Recibe latas de gaseosa, comida y metales ligeros.'
+};
+const bins = [];
+function createBinIcon(type) {
+const iconGroup = new THREE.Group();
+if (type === 'Plástico') {
+const bodyGeo = new THREE.CylinderGeometry(0.07, 0.08, 0.25, 12);
+const bodyMat = new THREE.MeshPhongMaterial({
+color: TRASH_COLORS[type],
+transparent: true,
+opacity: 0.8
+});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.13;
+iconGroup.add(body);
+} else if (type === 'Orgánica') {
+const sphereGeo = new THREE.SphereGeometry(0.12, 12, 12);
+const sphereMat = new THREE.MeshPhongMaterial({ color: TRASH_COLORS[type] });
+const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+sphere.position.y = 0.12;
+iconGroup.add(sphere);
+} else if (type === 'Vidrio') {
+const bodyGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.25, 12);
+const bodyMat = new THREE.MeshPhongMaterial({
+color: TRASH_COLORS[type],
+transparent: true,
+opacity: 0.7
+});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.13;
+iconGroup.add(body);
+} else {
+const canGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.22, 12);
+const canMat = new THREE.MeshPhongMaterial({
+color: TRASH_COLORS[type],
+shininess: 90
+});
+const can = new THREE.Mesh(canGeo, canMat);
+can.position.y = 0.13;
+iconGroup.add(can);
+}
+return iconGroup;
+}
+function createBin(type, x, z) {
+const binGroup = new THREE.Group();
+const bodyGeo = new THREE.CylinderGeometry(0.7, 0.7, 1.2, 16);
+const bodyMat = new THREE.MeshPhongMaterial({ color: TRASH_COLORS[type] ||
+0x888888 });
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.6;
+binGroup.add(body);
+const rimGeo = new THREE.TorusGeometry(0.7, 0.05, 8, 20);
+const rimMat = new THREE.MeshPhongMaterial({ color: 0x111827 });
+const rim = new THREE.Mesh(rimGeo, rimMat);
+rim.rotation.x = Math.PI / 2;
+rim.position.y = 1.2;
+binGroup.add(rim);
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 256;
+canvas.height = 128;
+ctx.fillStyle = 'rgba(0,0,0,0.7)';
+ctx.fillRect(0, 0, 256, 128);
+ctx.fillStyle = '#ffffff';
+ctx.font = '26px sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(type, 128, 64);
+const tex = new THREE.CanvasTexture(canvas);
+const labelMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+const labelGeo = new THREE.PlaneGeometry(1.8, 0.9);
+const label = new THREE.Mesh(labelGeo, labelMat);
+label.position.set(0, 1.6, 0.85);
+binGroup.add(label);
+const icon = createBinIcon(type);
+icon.position.set(0, 0.3, 0.9);
+binGroup.add(icon);
+binGroup.position.set(x, 0, z);
+binGroup.userData.binType = type;
+scene.add(binGroup);
+bins.push({ group: binGroup, type });
+}
+createBin('Plástico', -18, 0);
+createBin('Orgánica', 0, -18);
+createBin('Vidrio', 18, 0);
+createBin('Metal', 0, 18);
+// --- Basura (residuos) nivel 1 ---
+let trashItems = [];
+let score = 0;
+let totalTrash = 0;
+let health = 0;
+let heldTrash = null;
+let classifiedCorrect = 0;
+function updateHeldTrashInfo() {
+if (!heldTrash) {
+classificationP.textContent =
+`Residuo actual: ninguno.
+Haz click izquierdo donde quieras moverte.
+Acércate a un residuo para recogerlo automáticamente.`;
+return;
+}
+const info = TRASH_INFO[heldTrash.type];
+if (info) {
+classificationP.textContent =
+`Residuo actual: ${heldTrash.type}.
+Se deposita en: ${info.bin}.
+Info: ${info.desc}`;
+} else {
+classificationP.textContent =
+`Residuo actual: ${heldTrash.type}.
+Llévalo al contenedor del mismo nombre.`;
+}
+}
+function clearTrash() {
+trashItems.forEach(t => scene.remove(t.mesh));
+trashItems = [];
+totalTrash = 0;
+heldTrash = null;
+classifiedCorrect = 0;
+score = 0;
+scoreSpan.textContent = '0';
+updateHeldTrashInfo();
+}
+function createTrashMeshByType(type) {
+const group = new THREE.Group();
+if (type === 'Plástico') {
+const bodyGeo = new THREE.CylinderGeometry(0.12, 0.14, 0.45, 12);
+const bodyMat = new THREE.MeshPhongMaterial({
+color: TRASH_COLORS[type],
+transparent: true,
+opacity: 0.7
+});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.25;
+group.add(body);
+const neckGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.15, 8);
+const neckMat = new THREE.MeshPhongMaterial({
+color: 0x93c5fd,
+transparent: true,
+opacity: 0.8
+});
+const neck = new THREE.Mesh(neckGeo, neckMat);
+neck.position.y = 0.55;
+group.add(neck);
+} else if (type === 'Orgánica') {
+const baseGeo = new THREE.SphereGeometry(0.25, 14, 14);
+const baseMat = new THREE.MeshPhongMaterial({ color: TRASH_COLORS[type] });
+const base = new THREE.Mesh(baseGeo, baseMat);
+base.position.y = 0.25;
+group.add(base);
+const biteGeo = new THREE.SphereGeometry(0.15, 8, 8);
+const biteMat = new THREE.MeshPhongMaterial({ color: 0x14532d });
+const bite = new THREE.Mesh(biteGeo, biteMat);
+bite.position.set(0.1, 0.2, 0.1);
+group.add(bite);
+} else if (type === 'Vidrio') {
+const bodyGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.5, 16);
+const bodyMat = new THREE.MeshPhongMaterial({
+color: TRASH_COLORS[type],
+transparent: true,
+opacity: 0.6
+});
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+body.position.y = 0.28;
+group.add(body);
+const neckGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.18, 12);
+const neckMat = new THREE.MeshPhongMaterial({
+color: 0xbfdbfe,
+transparent: true,
+opacity: 0.8
+});
+const neck = new THREE.Mesh(neckGeo, neckMat);
+neck.position.y = 0.6;
+group.add(neck);
+} else {
+const canGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.4, 16);
+const canMat = new THREE.MeshPhongMaterial({
+color: TRASH_COLORS[type],
+shininess: 90
+});
+const can = new THREE.Mesh(canGeo, canMat);
+can.position.y = 0.25;
+group.add(can);
+const topGeo = new THREE.CircleGeometry(0.13, 16);
+const topMat = new THREE.MeshPhongMaterial({
+color: 0xfde68a,
+shininess: 120
+});
+const top = new THREE.Mesh(topGeo, topMat);
+top.rotation.x = -Math.PI / 2;
+top.position.y = 0.45;
+group.add(top);
+}
+return group;
+}
+function createTrash(x, z) {
+const type = TRASH_TYPES[Math.floor(Math.random() * TRASH_TYPES.length)];
+const mesh = createTrashMeshByType(type);
+mesh.position.set(x, 0, z);
+mesh.userData.trashType = type;
+scene.add(mesh);
+trashItems.push({
+mesh,
+type,
+collected: false,
+classified: false
+});
+totalTrash++;
+}
+function spawnTrashLevel1() {
+clearTrash();
+for (let i = 0; i < 22; i++) {
+let x, z;
+if (Math.random() < 0.75) {
+let tries = 0;
+do {
+x = -24 + Math.random() * 48;
+z = -18 + Math.random() * 36;
+tries++;
+} while (!isNearWater1(x, z) && tries < 30);
+} else {
+x = -30 + Math.random() * 60;
+z = -30 + Math.random() * 60;
+}
+createTrash(x, z);
+}
+}
+function autoPickNearestTrash() {
+if (heldTrash || currentLevel !== 1) return;
+const radius = 1.2;
+const playerPos = player.position;
+let nearest = null;
+let bestDist = Infinity;
+trashItems.forEach(t => {
+if (!t.collected && !t.classified) {
+const d = playerPos.distanceTo(t.mesh.position);
+if (d < bestDist && d < radius) {
+bestDist = d;
+nearest = t;
+}
+}
+});
+if (nearest) {
+nearest.collected = true;
+nearest.mesh.visible = false;
+heldTrash = nearest;
+messageP.textContent = 'Has recogido un residuo. Ahora llévalo al contenedor
+correcto.';
+updateHeldTrashInfo();
+}
+}
+// --- Sistema de combo ---
+let lastRecycleTime = 0;
+let comboCount = 0;
+const comboWindow = 8;
+function updateComboUI() {
+if (comboCount >= 2) {
+comboP.textContent = 'Combo: x' + comboCount;
+} else {
+comboP.textContent = 'Combo: x0';
+}
+}
+function deliverTrashIfNearBin() {
+if (!heldTrash || currentLevel !== 1) return;
+const playerPos = player.position;
+for (const b of bins) {
+const dist = playerPos.distanceTo(b.group.position);
+if (dist < 2.0) {
+if (b.type === heldTrash.type) {
+classifiedCorrect++;
+score = classifiedCorrect;
+scoreSpan.textContent = String(score);
+heldTrash.classified = true;
+heldTrash = null;
+updateHealthUI();
+const now = clock.elapsedTime;
+if (now - lastRecycleTime <= comboWindow) {
+comboCount++;
+} else {
+comboCount = 1;
+}
+lastRecycleTime = now;
+if (comboCount >= 2) {
+const bonus = comboCount >= 5 ? 12 : 6;
+remainingTime += bonus;
+updateTimerUI();
+messageP.textContent =
+`¡Combo x${comboCount}, ${playerName}! Tiempo extra +${bonus}s por reciclar
+rápido.`;
+} else {
+messageP.textContent = '¡Has llevado el residuo al contenedor correcto!';
+}
+updateComboUI();
+if (collectSound.buffer) collectSound.play();
+updateHeldTrashInfo();
+} else {
+messageP.textContent = 'Ese no es el contenedor correcto para este residuo.';
+}
+break;
+}
+}
+}
+function allTrashClassified() {
+return trashItems.length > 0 && trashItems.every(t => t.classified);
+}
+// --- PODERES DEL JUGADOR (por orbes en el mapa) ---
+let stamina = 100;
+const staminaMax = 100;
+// Imán reciclador
+let magnetActive = false;
+let magnetTimer = 0;
+const magnetDuration = 5;
+const magnetRadius = 6;
+// Chorro de agua
+let waterBoostActive = false;
+let waterBoostTimer = 0;
+const waterBoostDuration = 6;
+function updateStaminaUI() {
+const pct = THREE.MathUtils.clamp(stamina / staminaMax, 0, 1);
+staminaFill.style.width = (pct * 100) + '%';
+}
+function applyMagnetEffect() {
+if (currentLevel !== 1) return;
+if (heldTrash) return;
+const playerPos = player.position;
+let nearest = null;
+let bestDist = Infinity;
+trashItems.forEach(t => {
+if (!t.collected && !t.classified) {
+const d = playerPos.distanceTo(t.mesh.position);
+if (d < magnetRadius && d < bestDist) {
+bestDist = d;
+nearest = t;
+}
+}
+});
+if (nearest) {
+const dir = new THREE.Vector3().subVectors(playerPos, nearest.mesh.position);
+const dist = dir.length();
+dir.normalize();
+const step = Math.min(0.3, dist);
+nearest.mesh.position.addScaledVector(dir, step);
+if (dist < 1.2) {
+nearest.collected = true;
+nearest.mesh.visible = false;
+heldTrash = nearest;
+messageP.textContent =
+'El imán ha traído un residuo hacia ti. Llévalo al contenedor correcto.';
+updateHeldTrashInfo();
+}
+}
+}
+function updatePowers(dt, elapsed) {
+// Stamina siempre llena (decorativa)
+stamina = staminaMax;
+updateStaminaUI();
+// Imán
+if (magnetActive) {
+magnetTimer -= dt;
+if (magnetTimer <= 0) {
+magnetActive = false;
+messageP.textContent = 'El imán reciclador se ha desactivado.';
+} else {
+applyMagnetEffect();
+}
+}
+// Agua
+if (waterBoostActive) {
+waterBoostTimer -= dt;
+if (waterBoostTimer <= 0) {
+waterBoostActive = false;
+messageP.textContent = 'El chorro de agua se ha apagado.';
+}
+}
+// Efecto visual del imán
+if (magnetActive) {
+magnetRing.visible = true;
+magnetRingMat.opacity = 0.4 + 0.2 * Math.sin(elapsed * 6);
+magnetRing.scale.setScalar(1 + 0.1 * Math.sin(elapsed * 3));
+} else {
+magnetRing.visible = false;
+}
+// HUD texto poderes
+let magnetText = magnetActive
+? `Imán: activo (${magnetTimer.toFixed(1)}s)`
+: 'Imán: recoge un orbe azul';
+let waterText = waterBoostActive
+? `Agua: activo (${waterBoostTimer.toFixed(1)}s)`
+: 'Agua: recoge un orbe celeste';
+cooldownsP.innerHTML = magnetText + '<br/>' + waterText;
+}
+// --- Orbes de poder en el mapa ---
+const powerPickups = []; // {mesh, type, level, used}
+function createPowerPickup(type, level, x, z) {
+const group = new THREE.Group();
+let color = 0xffffff;
+if (type === 'magnet') color = 0x3b82f6; // azul
+if (type === 'extraTime') color = 0xfacc15; // amarillo
+if (type === 'water') color = 0x38bdf8; // celeste
+const sphereGeo = new THREE.SphereGeometry(0.4, 16, 16);
+const sphereMat = new THREE.MeshPhongMaterial({
+color,
+emissive: color,
+emissiveIntensity: 0.6,
+transparent: true,
+opacity: 0.9
+});
+const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+sphere.position.y = 0.6;
+group.add(sphere);
+const ringGeo = new THREE.TorusGeometry(0.6, 0.05, 8, 16);
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const ring = new THREE.Mesh(ringGeo, ringMat);
+ring.rotation.x = Math.PI / 2;
+group.add(ring);
+group.position.set(x, 0, z);
+scene.add(group);
+powerPickups.push({ mesh: group, type, level, used: false });
+}
+// Orbes nivel 1: cerca del humedal principal
+createPowerPickup('magnet', 1, -8, 6);
+createPowerPickup('extraTime', 1, 10, -7);
+// Orbes nivel 2: cerca del segundo humedal
+createPowerPickup('water', 2, 50, 14);
+createPowerPickup('extraTime', 2, 40, -10);
+function updatePowerPickups(dt) {
+const playerPos = player.position;
+powerPickups.forEach(p => {
+if (p.used || p.level !== currentLevel) {
+p.mesh.visible = !p.used && p.level === currentLevel;
+return;
+}
+p.mesh.position.y = 0.2 + Math.sin(clock.elapsedTime * 2 + p.mesh.position.x) * 0.1;
+p.mesh.rotation.y += dt;
+const dist = playerPos.distanceTo(p.mesh.position);
+if (dist < 1.5) {
+p.used = true;
+p.mesh.visible = false;
+if (p.type === 'magnet') {
+magnetActive = true;
+magnetTimer = magnetDuration;
+messageP.textContent = 'Has recogido un orbe de imán reciclador. ¡Los residuos
+cercanos vendrán hacia ti!';
+} else if (p.type === 'extraTime') {
+remainingTime += 40;
+updateTimerUI();
+messageP.textContent = 'Has recogido un orbe de tiempo extra. +40 segundos para
+tu misión.';
+} else if (p.type === 'water') {
+waterBoostActive = true;
+waterBoostTimer = waterBoostDuration;
+messageP.textContent = 'Has recogido un orbe de agua. El fuego se apagará más
+rápido cuando te acerques.';
+}
+}
+});
+}
+// --- Incendio (nivel 2) ---
+let firePatches = [];
+let firesExtinguished = 0;
+let totalFires = 0;
+function clearFires() {
+firePatches.forEach(f => scene.remove(f.group));
+firePatches = [];
+firesExtinguished = 0;
+totalFires = 0;
+}
+function createFire(x, z) {
+const group = new THREE.Group();
+const flameGeo = new THREE.ConeGeometry(1.2, 3.0, 16);
+const flameMat = new THREE.MeshPhongMaterial({
+color: 0xf97316,
+emissive: 0xb91c1c,
+transparent: true,
+opacity: 0.9
+});
+const flame = new THREE.Mesh(flameGeo, flameMat);
+flame.position.y = 1.5;
+group.add(flame);
+for (let i = 0; i < 3; i++) {
+const fGeo = new THREE.ConeGeometry(0.6, 1.4, 12);
+const fMat = new THREE.MeshPhongMaterial({
+color: 0xfacc15,
+emissive: 0xea580c,
+transparent: true,
+opacity: 0.8
+});
+const fMesh = new THREE.Mesh(fGeo, fMat);
+const a = (i / 3) * Math.PI * 2;
+fMesh.position.set(Math.cos(a) * 0.7, 1.2 + Math.random() * 0.4, Math.sin(a) * 0.7);
+group.add(fMesh);
+}
+const glowGeo = new THREE.SphereGeometry(1.2, 12, 12);
+const glowMat = new THREE.MeshBasicMaterial({
+color: 0xffedd5,
+transparent: true,
+opacity: 0.5
+});
+const glow = new THREE.Mesh(glowGeo, glowMat);
+glow.position.y = 1.3;
+group.add(glow);
+group.position.set(x, 0, z);
+scene.add(group);
+firePatches.push({
+group,
+flame,
+glow,
+strength: 1.0
+});
+totalFires++;
+}
+function spawnFiresLevel2() {
+clearFires();
+const firePositions = [
+[45 + 14, 10],
+[45 + 10, 18],
+[45 + 18, 4]
+];
+firePositions.forEach(([x, z]) => createFire(x, z));
+firesExtinguished = 0;
+firesCountSpan.textContent = '0';
+firesTotalSpan.textContent = totalFires.toString();
+}
+function updateFires(dt, time) {
+if (currentLevel !== 2) return;
+const playerPos = player.position;
+firePatches.forEach(f => {
+if (f.strength <= 0) return;
+const dist = playerPos.distanceTo(f.group.position);
+if (dist < 5) {
+const factor = waterBoostActive ? 0.55 : 0.25;
+f.strength -= dt * factor;
+if (f.strength <= 0) {
+f.strength = 0;
+f.group.visible = false;
+firesExtinguished++;
+firesCountSpan.textContent = firesExtinguished.toString();
+}
+}
+const s = 0.8 + f.strength * 0.7 + Math.sin(time * 10 + f.group.position.x) * 0.1;
+f.flame.scale.set(s, s, s);
+f.flame.material.opacity = 0.3 + 0.6 * f.strength;
+f.glow.material.opacity = 0.2 + 0.3 * f.strength;
+f.group.position.y = 0.05 + Math.sin(time * 5 + f.group.position.x) * 0.05;
+});
+}
+function anyFireActive() {
+return firePatches.some(f => f.strength > 0);
+}
+// --- Nivel 3: Restauración (plantar frailejones) ---
+let restoreSpots = [];
+let plantedCount = 0;
+let totalRestoreSpots = 0;
+function clearRestoreSpots() {
+restoreSpots.forEach(s => scene.remove(s.group));
+restoreSpots = [];
+plantedCount = 0;
+totalRestoreSpots = 0;
+}
+function createRestoreSpot(x, z) {
+const group = new THREE.Group();
+const baseGeo = new THREE.CircleGeometry(0.7, 16);
+const baseMat = new THREE.MeshPhongMaterial({ color: 0x5b3412 });
+const base = new THREE.Mesh(baseGeo, baseMat);
+base.rotation.x = -Math.PI / 2;
+group.add(base);
+const budGeo = new THREE.SphereGeometry(0.3, 12, 12);
+const budMat = new THREE.MeshPhongMaterial({ color: 0x9ca3af });
+const bud = new THREE.Mesh(budGeo, budMat);
+bud.position.y = 0.4;
+group.add(bud);
+group.position.set(x, 0, z);
+scene.add(group);
+restoreSpots.push({
+group,
+bud,
+budMat,
+planted: false
+});
+}
+function spawnRestoreLevel3() {
+clearRestoreSpots();
+const positions = [
+[-10, 18],
+[-5, 23],
+[5, 21],
+[12, 16],
+[-15, 14],
+[2, 26]
+];
+positions.forEach(([x, z]) => createRestoreSpot(x, z));
+plantedCount = 0;
+totalRestoreSpots = restoreSpots.length;
+restoreCountSpan.textContent = '0';
+restoreTotalSpan.textContent = String(totalRestoreSpots);
+}
+function plantNearestSpot() {
+if (currentLevel !== 3) return;
+const radius = 1.5;
+const playerPos = player.position;
+let nearest = null;
+let bestDist = Infinity;
+restoreSpots.forEach(s => {
+if (!s.planted) {
+const d = playerPos.distanceTo(s.group.position);
+if (d < radius && d < bestDist) {
+bestDist = d;
+nearest = s;
+}
+}
+});
+if (nearest) {
+nearest.planted = true;
+nearest.budMat.color.setHex(0x16a34a);
+nearest.bud.scale.set(1.6, 1.6, 1.6);
+nearest.bud.position.y = 0.8;
+plantedCount++;
+restoreCountSpan.textContent = String(plantedCount);
+messageP.textContent = `Has sembrado un frailejón. Faltan ${totalRestoreSpots -
+plantedCount}.`;
+}
+}
+// --- Audio ---
+const listener = new THREE.AudioListener();
+camera.add(listener);
+const ambientSound = new THREE.Audio(listener);
+const birdsSound = new THREE.Audio(listener);
+const collectSound = new THREE.Audio(listener);
+const audioLoader = new THREE.AudioLoader();
+audioLoader.load('sounds/ambiente_humedal.mp3', buffer => {
+ambientSound.setBuffer(buffer);
+ambientSound.setLoop(true);
+ambientSound.setVolume(0.6);
+});
+audioLoader.load('sounds/aves_humedal.mp3', buffer => {
+birdsSound.setBuffer(buffer);
+birdsSound.setLoop(true);
+birdsSound.setVolume(0.0);
+});
+audioLoader.load('sounds/recolectar.mp3', buffer => {
+collectSound.setBuffer(buffer);
+collectSound.setLoop(false);
+collectSound.setVolume(0.9);
+});
+let audioStarted = false;
+function startAudio() {
+if (audioStarted) return;
+audioStarted = true;
+if (ambientSound.buffer && !ambientSound.isPlaying) ambientSound.play();
+if (birdsSound.buffer && !birdsSound.isPlaying) birdsSound.play();
+}
+window.addEventListener('click', startAudio);
+// --- Voz con datos random de humedales (automática) ---
+const humedalFacts = [
+'Los humedales actúan como esponjas naturales, almacenando agua de lluvia y
+reduciendo inundaciones.',
+'Muchas aves migratorias descansan y se alimentan en humedales urbanos durante sus
+viajes.',
+'Los humedales ayudan a filtrar contaminantes y mejorar la calidad del agua que llega a
+los ríos.',
+'En ciudades como Bogotá, los humedales son refugio para especies de aves, anfibios y
+plantas nativas.',
+'Las basuras y escombros reducen el espacio de agua y afectan a ranas, peces y aves
+acuáticas.',
+'Proteger los humedales también ayuda a mitigar el cambio climático al capturar carbono
+en sus suelos.',
+'Cuando se rellenan humedales para construir, se pierde una barrera natural contra
+inundaciones.',
+'Los humedales son ecosistemas frágiles: pequeñas acciones de cuidado de la
+comunidad hacen gran diferencia.'
+];
+let lastFactIndex = -1;
+let factTimer = 0;
+const factInterval = 70; // segundos aproximados
+let voiceEnabled = true;
+function speakRandomFact() {
+if (!gameStarted || !voiceEnabled) return;
+if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+factP.textContent = 'Dato del humedal: tu navegador no soporta síntesis de voz.';
+return;
+}
+let idx;
+do {
+idx = Math.floor(Math.random() * humedalFacts.length);
+} while (idx === lastFactIndex && humedalFacts.length > 1);
+lastFactIndex = idx;
+const fact = humedalFacts[idx];
+factP.textContent = 'Dato del humedal: ' + fact;
+const utterance = new SpeechSynthesisUtterance(fact);
+utterance.lang = 'es-ES';
+utterance.rate = 1;
+utterance.pitch = 1;
+window.speechSynthesis.cancel();
+window.speechSynthesis.speak(utterance);
+}
+function updateFacts(dt) {
+if (!gameStarted || !voiceEnabled) return;
+factTimer += dt;
+if (factTimer >= factInterval) {
+factTimer = 0;
+speakRandomFact();
+}
+}
+// --- Salud, estaciones, clima ---
+function updateHealthUI() {
+if (totalTrash === 0) {
+health = health || 0;
+} else {
+health = Math.min(100, Math.round((score / totalTrash) * 100));
+}
+healthFill.style.width = health + '%';
+healthLabel.textContent = health + '%';
+let levelText;
+if (health < 30) {
+[waterMat1, waterMat2].forEach(m => m.color.setHex(0x153e75));
+levelText = currentLevel === 1
+? 'Nivel 1: Humedal en peligro'
+: currentLevel === 2
+? 'Nivel 2: Humedal en peligro'
+: 'Nivel 3: Humedal en peligro';
+birdsSound.setVolume(0.0);
+} else if (health < 70) {
+[waterMat1, waterMat2].forEach(m => m.color.setHex(0x2563eb));
+levelText = currentLevel === 1
+? 'Nivel 1: Humedal en recuperación'
+: currentLevel === 2
+? 'Nivel 2: Humedal en recuperación'
+: 'Nivel 3: Humedal en recuperación';
+birdsSound.setVolume(0.4);
+} else {
+[waterMat1, waterMat2].forEach(m => m.color.setHex(0x38bdf8));
+levelText = currentLevel === 1
+? 'Nivel 1: Humedal saludable'
+: currentLevel === 2
+? 'Nivel 2: Humedal saludable'
+: 'Nivel 3: Humedal saludable';
+birdsSound.setVolume(0.8);
+}
+levelP.textContent = levelText;
+}
+const weatherStates = ['Despejado', 'Neblina', 'Lluvia'];
+let currentWeatherIndex = 0;
+let weatherTime = 0;
+const weatherDuration = 60;
+const rainCount = 1500;
+const rainGeo = new THREE.BufferGeometry();
+const rainPositions = new Float32Array(rainCount * 3);
+for (let i = 0; i < rainCount; i++) {
+rainPositions[i * 3] = (Math.random() - 0.5) * 120;
+rainPositions[i * 3 + 1] = Math.random() * 30 + 10;
+rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 120;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+const rainMat = new THREE.PointsMaterial({
+size: 0.15,
+color: 0x93c5fd,
+transparent: true,
+opacity: 0.9
+});
+const rain = new THREE.Points(rainGeo, rainMat);
+rain.visible = false;
+scene.add(rain);
+function updateRain(dt) {
+if (!rain.visible) return;
+for (let i = 0; i < rainCount; i++) {
+const idx = i * 3;
+rainPositions[idx + 1] -= dt * 15;
+if (rainPositions[idx + 1] < 0) {
+rainPositions[idx] = (Math.random() - 0.5) * 120;
+rainPositions[idx + 1] = Math.random() * 30 + 10;
+rainPositions[idx + 2] = (Math.random() - 0.5) * 120;
+}
+}
+rainGeo.attributes.position.needsUpdate = true;
+}
+function applyWeather() {
+const state = weatherStates[currentWeatherIndex];
+weatherP.textContent = `Clima: ${state}`;
+if (state === 'Despejado') {
+scene.fog.density = 0.002;
+rain.visible = false;
+} else if (state === 'Neblina') {
+scene.fog.density = 0.02;
+rain.visible = false;
+} else {
+scene.fog.density = 0.015;
+rain.visible = true;
+}
+}
+function updateWeather(dt) {
+weatherTime += dt;
+if (weatherTime >= weatherDuration) {
+weatherTime = 0;
+currentWeatherIndex = (currentWeatherIndex + 1) % weatherStates.length;
+applyWeather();
+}
+}
+applyWeather();
+const seasons = ['Primavera', 'Verano', 'Otoño', 'Invierno'];
+let currentSeasonIndex = 0;
+let seasonTime = 0;
+const seasonDuration = 120;
+function applySeasonChanges() {
+const name = seasons[currentSeasonIndex];
+seasonP.textContent = 'Estación: ' + name;
+if (name === 'Primavera') {
+groundMat.color.setHex(0x4a7c41);
+treeCrowns.forEach(c => c.material.color.setHex(0x16a34a));
+} else if (name === 'Verano') {
+groundMat.color.setHex(0x3f6212);
+treeCrowns.forEach(c => c.material.color.setHex(0x15803d));
+} else if (name === 'Otoño') {
+groundMat.color.setHex(0x854d0e);
+treeCrowns.forEach(c => c.material.color.setHex(0xca8a04));
+} else {
+groundMat.color.setHex(0x475569);
+treeCrowns.forEach(c => c.material.color.setHex(0x94a3b8));
+}
+}
+function updateSeason(dt) {
+seasonTime += dt;
+if (seasonTime >= seasonDuration) {
+seasonTime = 0;
+currentSeasonIndex = (currentSeasonIndex + 1) % seasons.length;
+applySeasonChanges();
+}
+}
+applySeasonChanges();
+// --- Misión / tiempo ---
+let missionDuration = 300;
+let remainingTime = missionDuration;
+let missionFinished = false;
+let missionFailed = false;
+let nextLevelTarget = null; // 2 o 3
+let nextLevelTimer = 0; // auto cambio nivel
+function updateTimerUI() {
+const m = Math.floor(remainingTime / 60);
+const s = Math.floor(remainingTime % 60);
+const mm = String(m).padStart(2, '0');
+const ss = String(s).padStart(2, '0');
+timerP.textContent = `Tiempo restante: ${mm}:${ss}`;
+}
+// --- Flecha guía ---
+function getBinForHeldTrash() {
+if (!heldTrash) return null;
+for (const b of bins) {
+if (b.type === heldTrash.type) return b.group;
+}
+return null;
+}
+function getNearestFire() {
+let nearest = null, bestDist = Infinity;
+const playerPos = player.position;
+firePatches.forEach(f => {
+if (f.strength > 0) {
+const d = playerPos.distanceTo(f.group.position);
+if (d < bestDist) { bestDist = d; nearest = f.group; }
+}
+});
+return nearest;
+}
+function getNearestRestoreSpot() {
+let nearest = null, bestDist = Infinity;
+const playerPos = player.position;
+restoreSpots.forEach(s => {
+if (!s.planted) {
+const d = playerPos.distanceTo(s.group.position);
+if (d < bestDist) { bestDist = d; nearest = s.group; }
+}
+});
+return nearest;
+}
+function updateArrow() {
+let target = null;
+if (currentLevel === 1) {
+if (heldTrash) {
+target = getBinForHeldTrash();
+}
+} else if (currentLevel === 2) {
+target = getNearestFire();
+} else if (currentLevel === 3) {
+target = getNearestRestoreSpot();
+}
+if (!target || missionFinished) {
+arrowContainer.style.opacity = 0;
+return;
+}
+arrowContainer.style.opacity = 1;
+const toTarget = new THREE.Vector3().subVectors(target.position, player.position);
+toTarget.y = 0;
+if (toTarget.lengthSq() < 0.001) return;
+const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(player.quaternion);
+forward.y = 0;
+forward.normalize();
+toTarget.normalize();
+const cross = toTarget.x * forward.z - toTarget.z * forward.x;
+const dot = toTarget.x * forward.x + toTarget.z * forward.z;
+const angle = Math.atan2(cross, dot);
+const angleDeg = THREE.MathUtils.radToDeg(angle);
+arrowEl.style.transform = `rotate(${-angleDeg}deg)`;
+}
+// Info de contenedores según donde apunta la mira
+function updateGazeBinInfo() {
+raycaster.setFromCamera(centerPointer, camera);
+const binMeshes = bins.map(b => b.group);
+const hits = raycaster.intersectObjects(binMeshes, true);
+if (hits.length > 0) {
+let obj = hits[0].object;
+while (obj && !obj.userData.binType && obj.parent) {
+obj = obj.parent;
+}
+if (obj && obj.userData.binType) {
+const type = obj.userData.binType;
+const info = BIN_INFO[type];
+binInfoP.textContent = `Contenedor ${type}: ${info}`;
+return;
+}
+}
+binInfoP.textContent = 'Contenedores: mira uno para ver qué residuos recibe.';
+}
+// --- Movimiento por click con mira ---
+function onMouseClick(event) {
+if (!gameStarted) return;
+// Ray desde el centro de la pantalla hacia el ground
+raycaster.setFromCamera(centerPointer, camera);
+const intersects = raycaster.intersectObject(ground);
+if (intersects.length > 0) {
+const p = intersects[0].point;
+moveTarget = new THREE.Vector3(p.x, 0, p.z);
+}
+}
+renderer.domElement.addEventListener('click', onMouseClick);
+// --- Controles de teclado (solo para audio, etc., ya no se usa para moverse) ---
+const keys = {};
+window.addEventListener('keydown', e => {
+keys[e.code] = true;
+startAudio();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+let yaw = 0;
+const clock = new THREE.Clock();
+function updatePlayer(dt) {
+// Movimiento suave hacia moveTarget
+if (moveTarget) {
+const dir = new THREE.Vector3().subVectors(moveTarget, player.position);
+dir.y = 0;
+const dist = dir.length();
+if (dist < 0.1) {
+moveTarget = null;
+} else {
+dir.normalize();
+player.position.addScaledVector(dir, moveSpeedClick * dt);
+const pos2D = new THREE.Vector2(player.position.x, player.position.z);
+if (pos2D.length() > maxRadius) {
+pos2D.setLength(maxRadius);
+player.position.x = pos2D.x;
+player.position.z = pos2D.y;
+}
+yaw = Math.atan2(-dir.x, -dir.z);
+player.rotation.y = yaw;
+}
+}
+autoPickNearestTrash();
+deliverTrashIfNearBin();
+if (currentLevel === 3) {
+plantNearestSpot();
+}
+}
+// --- Flujo de niveles ---
+function setupLevel1() {
+currentLevel = 1;
+missionDuration = 300;
+remainingTime = missionDuration;
+missionFinished = false;
+missionFailed = false;
+nextLevelTarget = null;
+nextLevelTimer = 0;
+stamina = staminaMax;
+updateStaminaUI();
+magnetActive = false;
+magnetTimer = 0;
+waterBoostActive = false;
+waterBoostTimer = 0;
+comboCount = 0;
+lastRecycleTime = 0;
+updateComboUI();
+objectiveP.textContent = 'Objetivo: Recoge y deposita todos los residuos en su
+contenedor.';
+firesInfoP.style.display = 'none';
+restoreInfoP.style.display = 'none';
+clearFires();
+clearRestoreSpots();
+spawnTrashLevel1();
+health = 0;
+updateHealthUI();
+updateTimerUI();
+messageP.textContent = 'El humedal está muy contaminado, casi no hay aves ni
+mariposas.';
+levelP.textContent = 'Nivel 1: Humedal en peligro';
+player.position.set(0, 0, 20);
+yaw = Math.PI;
+}
+function goToLevel2() {
+currentLevel = 2;
+missionDuration = 240;
+remainingTime = missionDuration;
+missionFinished = false;
+missionFailed = false;
+nextLevelTarget = null;
+nextLevelTimer = 0;
+magnetActive = false;
+magnetTimer = 0;
+waterBoostActive = false;
+waterBoostTimer = 0;
+comboCount = 0;
+lastRecycleTime = 0;
+updateComboUI();
+objectiveP.textContent = 'Objetivo: En el segundo humedal, apaga todos los focos de
+incendio acercándote a ellos.';
+firesInfoP.style.display = 'block';
+restoreInfoP.style.display = 'none';
+clearTrash();
+clearRestoreSpots();
+spawnFiresLevel2();
+updateTimerUI();
+messageP.textContent =
+'Un incendio se ha propagado en la zona boscosa del segundo humedal. Acércate a
+las llamas para ayudar a apagarlas.';
+levelP.textContent = 'Nivel 2: Incendio en el bosque';
+player.position.set(45, 0, 25);
+yaw = Math.PI / 2;
+}
+function goToLevel3() {
+currentLevel = 3;
+missionDuration = 240;
+remainingTime = missionDuration;
+missionFinished = false;
+missionFailed = false;
+nextLevelTarget = null;
+nextLevelTimer = 0;
+magnetActive = false;
+magnetTimer = 0;
+waterBoostActive = false;
+waterBoostTimer = 0;
+comboCount = 0;
+lastRecycleTime = 0;
+updateComboUI();
+firesInfoP.style.display = 'none';
+restoreInfoP.style.display = 'block';
+clearFires();
+spawnRestoreLevel3();
+updateTimerUI();
+objectiveP.textContent =
+'Objetivo: Planta frailejones en todos los puntos marcados para restaurar el humedal.';
+messageP.textContent =
+'Te encuentras en una zona de restauración. Muévete hacia los círculos de tierra para
+sembrar frailejones automáticamente.';
+levelP.textContent = 'Nivel 3: Restauración del humedal';
+player.position.set(-2, 0, 18);
+yaw = Math.PI;
+}
+function startGame() {
+setupLevel1();
+}
+startBtn.addEventListener('click', () => {
+playerName = (playerNameInput.value || '').trim() || 'Guardián del Humedal';
+guardianP.textContent = 'Guardián: ' + playerName;
+startScreen.style.display = 'none';
+gameStarted = true;
+startGame();
+});
+// --- Animación principal ---
+function animate() {
+const dt = clock.getDelta();
+const elapsed = clock.elapsedTime;
+updateDayNight(dt);
+updateSeason(dt);
+updateWeather(dt);
+updateRain(dt);
+updateFacts(dt);
+if (gameStarted) {
+if (!missionFinished) {
+remainingTime -= dt;
+if (remainingTime <= 0) {
+remainingTime = 0;
+missionFinished = true;
+missionFailed = true;
+if (currentLevel === 1 && !allTrashClassified()) {
+messageP.textContent =
+'El tiempo se agotó y el humedal sigue contaminado. Vuelve a intentarlo
+recargando la página.';
+} else if (currentLevel === 2 && anyFireActive()) {
+messageP.textContent =
+'El incendio no se logró controlar a tiempo. Intenta nuevamente recargando la
+página.';
+} else if (currentLevel === 3 && plantedCount < totalRestoreSpots) {
+messageP.textContent =
+'No se logró restaurar el humedal a tiempo. Inténtalo de nuevo recargando la
+página.';
+}
+}
+updateTimerUI();
+}
+if (!missionFinished && currentLevel === 1 && allTrashClassified()) {
+missionFinished = true;
+missionFailed = false;
+messageP.textContent =
+'¡Has recogido y clasificado todos los residuos, ' + playerName + '! Pasarás al Nivel
+2.';
+nextLevelTarget = 2;
+nextLevelTimer = 8;
+}
+if (currentLevel === 2 && !missionFailed && !anyFireActive() && !missionFinished) {
+missionFinished = true;
+messageP.textContent =
+'¡Has apagado todos los incendios y protegido el segundo humedal! Pasarás al Nivel
+3.';
+nextLevelTarget = 3;
+nextLevelTimer = 8;
+}
+if (currentLevel === 3 && !missionFailed && plantedCount >= totalRestoreSpots &&
+!missionFinished) {
+missionFinished = true;
+messageP.textContent =
+'¡Has restaurado el humedal sembrando frailejones! La vida vuelve a este
+ecosistema. 🌱';
+}
+if (missionFinished && !missionFailed && nextLevelTarget && nextLevelTimer > 0) {
+nextLevelTimer -= dt;
+if (nextLevelTimer <= 0) {
+if (nextLevelTarget === 2) goToLevel2();
+else if (nextLevelTarget === 3) goToLevel3();
+nextLevelTarget = null;
+}
+}
+updatePlayer(dt);
+updatePowers(dt, elapsed);
+updatePowerPickups(dt);
+updateFires(dt, elapsed);
+updateBirds(elapsed);
+updateFrogs(elapsed);
+updateButterflies(elapsed);
+updateLabelsLookAt();
+updateArrow();
+updateGazeBinInfo();
+waterMat1.opacity = 0.75 + Math.sin(elapsed * 0.6) * 0.05;
+waterMat2.opacity = 0.75 + Math.sin(elapsed * 0.6 + 1.0) * 0.05;
+}
+renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);
+window.addEventListener('resize', () => {
+camera.aspect = window.innerWidth / window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
